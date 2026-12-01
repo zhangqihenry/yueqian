@@ -1,0 +1,23 @@
+{
+  "name": "yueqian",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "阅签：文件阅读、学习与签收确认系统",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev:server": "node --watch server/index.js",
+    "dev:web": "npm --prefix web run dev",
+    "build": "npm --prefix web run build",
+    "reset-password": "node server/reset-password.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "express": "^5.3.0",
+    "multer": "^2.5.0"
+  }
+}

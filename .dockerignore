@@ -1,0 +1,15 @@
+**/node_modules
+web/dist
+web/public/pdfjs
+data
+dist
+samples
+docs
+packaging
+backups
+DEPLOYED_VERSION
+.git
+.github
+.env
+*.log
+*.md

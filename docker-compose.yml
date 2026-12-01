@@ -1,0 +1,28 @@
+name: yueqian
+
+services:
+  yueqian:
+    build:
+      context: .
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
+        APT_MIRROR: ${APT_MIRROR:-}
+        WITH_OFFICE_PREVIEW: ${WITH_OFFICE_PREVIEW:-true}
+    image: zhangqilq/yueqian:latest
+    container_name: yueqian
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-8080}:8080"
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      SITE_NAME: ${SITE_NAME:-阅签}
+      ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD:-Yueqian@2026}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-2048}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      TRUST_PROXY: ${TRUST_PROXY:-}
+    volumes:
+      # 数据库、上传的文件、生成的预览和后台上传的字体都保存在这个数据卷里
+      - yueqian-data:/data
+
+volumes:
+  yueqian-data:
