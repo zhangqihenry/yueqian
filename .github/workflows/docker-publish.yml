@@ -1,7 +1,10 @@
 name: Publish Docker image
 
 # 推送到 main 时构建并发布 latest 镜像；推送 v 开头的版本标签时发布对应版本的镜像，
-# 并生成离线安装包、创建 GitHub Release。
+# 并生成完整包和精简包、创建 GitHub Release。
+#
+# 镜像分成运行环境和应用两部分。运行环境以 runtime-<编号> 为标签单独发布，编号取自
+# docker/RUNTIME_VERSION，同一个编号只构建一次，之后各个版本的应用都叠加在它上面。
 # 发布到 Docker Hub 需要在仓库的 Secrets 里设置 DOCKERHUB_USERNAME 和 DOCKERHUB_TOKEN，
 # 没有设置时只发布到 GHCR。
 
@@ -21,7 +24,92 @@ env:
   DOCKERHUB_IMAGE_NAME: zhangqilq/yueqian
 
 jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      HAS_DOCKERHUB: ${{ secrets.DOCKERHUB_TOKEN != '' }}
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Log in to Docker Hub
+        if: env.HAS_DOCKERHUB == 'true'
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # 运行环境除了 runtime-<编号>，还带一个 runtime-<编号>-<定义的摘要> 标签。
+      # 摘要对得上说明这个编号已经构建过，直接使用；编号在而摘要对不上，说明定义改了却没有换编号。
+      - name: Decide whether the runtime image needs building
+        id: plan
+        run: |
+          number=$(tr -d '[:space:]' < docker/RUNTIME_VERSION)
+          digest=$( { awk '/^FROM /{on = / AS runtime$/} on' Dockerfile | grep -vE '^[[:space:]]*(#|$)'; cat docker/fontconfig.conf; } | sha256sum | cut -c1-12 )
+          tag="runtime-${number}"
+
+          exists() {
+            if out=$(docker buildx imagetools inspect "$1" 2>&1); then return 0; fi
+            if echo "$out" | grep -qiE 'not found|manifest unknown'; then return 1; fi
+            echo "$out" >&2
+            echo "::error::Could not query $1"
+            exit 1
+          }
+
+          if exists "${IMAGE_NAME}:${tag}-${digest}"; then
+            build=false
+          elif exists "${IMAGE_NAME}:${tag}"; then
+            echo "::error::The runtime stage or docker/fontconfig.conf changed, but docker/RUNTIME_VERSION is still ${number}. Increase it and push again."
+            exit 1
+          else
+            build=true
+          fi
+
+          {
+            echo "tag=${tag}"
+            echo "build=${build}"
+            echo "tags<<EOF"
+            echo "${IMAGE_NAME}:${tag}"
+            echo "${IMAGE_NAME}:${tag}-${digest}"
+            if [ "${HAS_DOCKERHUB}" = "true" ]; then
+              echo "${DOCKERHUB_IMAGE_NAME}:${tag}"
+              echo "${DOCKERHUB_IMAGE_NAME}:${tag}-${digest}"
+            fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build and push the runtime image
+        if: steps.plan.outputs.build == 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: runtime
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.plan.outputs.tags }}
+          cache-from: type=gha,scope=runtime
+          cache-to: type=gha,mode=max,scope=runtime
+
   build-and-push:
+    needs: runtime
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -69,6 +157,8 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
+          build-args: |
+            RUNTIME_IMAGE=${{ env.IMAGE_NAME }}:${{ needs.runtime.outputs.tag }}
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
@@ -78,11 +168,13 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build-and-push
+    needs: [runtime, build-and-push]
     runs-on: ubuntu-latest
     permissions:
       contents: write
       packages: read
+    env:
+      RUNTIME_TAG: ${{ needs.runtime.outputs.tag }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -107,19 +199,21 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build offline package
+      - name: Build the full and lite packages
         run: |
           version="${GITHUB_REF_NAME#v}"
           docker pull --platform linux/amd64 "${IMAGE_NAME}:${version}"
-          sh packaging/build-package.sh "${IMAGE_NAME}:${version}"
+          docker pull --platform linux/amd64 "${IMAGE_NAME}:${RUNTIME_TAG}"
+          sh packaging/build-package.sh "${IMAGE_NAME}:${version}" "${IMAGE_NAME}:${RUNTIME_TAG}"
 
       - name: Create or update GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          asset="dist/yueqian-${GITHUB_REF_NAME#v}.zip"
+          full="dist/yueqian-${GITHUB_REF_NAME#v}.zip"
+          lite="dist/yueqian-${GITHUB_REF_NAME#v}-lite.zip"
           if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
-            gh release upload "${GITHUB_REF_NAME}" "$asset" --clobber
+            gh release upload "${GITHUB_REF_NAME}" "$full" "$lite" --clobber
           else
-            gh release create "${GITHUB_REF_NAME}" "$asset" --title "${GITHUB_REF_NAME}" --notes-file release-notes.md
+            gh release create "${GITHUB_REF_NAME}" "$full" "$lite" --title "${GITHUB_REF_NAME}" --notes-file release-notes.md
           fi

@@ -28,9 +28,12 @@ docker compose up -d
 
 需要调整端口、站点名称等配置时，在同一目录下新建 `.env` 文件，写入下文的配置项，再执行一次 `docker compose up -d`。
 
-### 使用离线安装包
+### 使用安装包
 
-[Releases](https://github.com/zhangqihenry/yueqian/releases) 页面提供离线安装包，里面有已经构建好的镜像、配置文件和部署说明，适合不能访问外网的内网服务器。解压后执行 `sh install.sh` 即可，详细步骤见 [docs/deployment.md](docs/deployment.md)。安装包中的镜像适用于 x86_64 架构的服务器。
+[Releases](https://github.com/zhangqihenry/yueqian/releases) 页面为每个版本提供两种安装包，里面有配置文件、安装脚本和部署说明，解压后执行 `sh install.sh` 即可，详细步骤见 [docs/deployment.md](docs/deployment.md)。
+
+- 完整包 `yueqian-版本号.zip` 约 340 MB，带有已经构建好的镜像，适合不能访问外网的服务器第一次安装。包中的镜像适用于 x86_64 架构。
+- 精简包 `yueqian-版本号-lite.zip` 约 11 MB，只带阅签自己的程序，用于升级。镜像中的 Node.js、LibreOffice 和中文字体作为运行环境单独编号，服务器上已经有同一编号的运行环境时，安装脚本在它上面生成新版本的镜像，不需要联网。服务器能访问 Docker Hub 时，也可以用精简包做第一次安装。
 
 ### 从源码构建
 
@@ -135,7 +138,9 @@ npm run dev:web      # 前端，端口 5173，接口请求转发到后端
 
 本地运行时，数据保存在项目目录下的 `data` 文件夹。Office 文档的预览依赖 LibreOffice，本机未安装时这类文件只能下载，其余功能不受影响。
 
-`samples` 文件夹中附有 Word、Excel、PowerPoint 和 PDF 样本各一份，可以用来测试上传和在线预览。离线安装包由 `packaging/build-package.sh` 生成。
+`samples` 文件夹中附有 Word、Excel、PowerPoint 和 PDF 样本各一份，可以用来测试上传和在线预览。完整包和精简包由 `packaging/build-package.sh` 生成。
+
+`Dockerfile` 把镜像分成运行环境和应用两个阶段。改动运行环境阶段或 `docker/fontconfig.conf` 之后，需要把 `docker/RUNTIME_VERSION` 里的编号加一。
 
 ## 许可
 
