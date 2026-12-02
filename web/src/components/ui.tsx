@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
-import { AnimatePresence, motion, useMotionValue, useSpring, useTransform, type HTMLMotionProps } from 'motion/react';
+import { AnimatePresence, motion, type HTMLMotionProps } from 'motion/react';
 import { cls } from '../lib/format';
 import { Spinner } from './Icons';
 
@@ -44,46 +44,58 @@ export function Button({ variant = 'ghost', size = 'md', loading, icon, children
   );
 }
 
-/** 磁吸按钮：光标靠近时按钮被吸过去，文字的位移略大于按钮本体 */
-export function MagneticButton({ children, className, disabled, loading, icon, ...rest }: Omit<ButtonProps, 'variant' | 'size'>) {
-  const ref = useRef<HTMLButtonElement>(null);
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const spring = { stiffness: 220, damping: 14, mass: 0.4 };
-  const sx = useSpring(x, spring);
-  const sy = useSpring(y, spring);
-  const lx = useTransform(sx, (v) => v * 0.45);
-  const ly = useTransform(sy, (v) => v * 0.45);
+/** 填色的时长，和样式里 .btn-fill::before 的过渡时长一致 */
+const FILL_MS = 500;
+
+/** 把填色圆的圆心放到光标所在的位置，直径取到刚好能盖住整个按钮 */
+function anchorFill(event: PointerEvent<HTMLButtonElement>) {
+  const el = event.currentTarget;
+  const rect = el.getBoundingClientRect();
+  const x = Math.min(Math.max(event.clientX - rect.left, 0), rect.width);
+  const y = Math.min(Math.max(event.clientY - rect.top, 0), rect.height);
+  const radius = Math.hypot(Math.max(x, rect.width - x), Math.max(y, rect.height - y)) + 2;
+  el.style.setProperty('--fill-x', `${x}px`);
+  el.style.setProperty('--fill-y', `${y}px`);
+  el.style.setProperty('--fill-d', `${radius * 2}px`);
+}
+
+/** 主操作按钮：悬停时印泥红从光标进入的位置漫开，离开时朝光标离开的位置收回 */
+export function FillButton({
+  children,
+  className,
+  disabled,
+  loading,
+  icon,
+  onPointerEnter,
+  onPointerLeave,
+  ...rest
+}: Omit<ButtonProps, 'variant' | 'size'>) {
+  const enteredAt = useRef(0);
   const inactive = disabled || loading;
 
-  const onMove = (event: PointerEvent) => {
-    if (event.pointerType !== 'mouse' || inactive || !ref.current) return;
-    const rect = ref.current.getBoundingClientRect();
-    x.set((event.clientX - (rect.left + rect.width / 2)) * 0.28);
-    y.set((event.clientY - (rect.top + rect.height / 2)) * 0.36);
-  };
-  const reset = () => {
-    x.set(0);
-    y.set(0);
-  };
-
   return (
-    <span className="magnet" onPointerMove={onMove} onPointerLeave={reset}>
-      <motion.button
-        ref={ref}
-        type="button"
-        style={{ x: sx, y: sy }}
-        whileTap={inactive ? undefined : { scale: 0.96 }}
-        className={cls('btn btn-primary btn-lg btn-magnetic', className)}
-        disabled={inactive}
-        {...rest}
-      >
-        <motion.span className="btn-inner" style={{ x: lx, y: ly }}>
-          {loading ? <Spinner size={17} /> : icon}
-          <span>{children}</span>
-        </motion.span>
-      </motion.button>
-    </span>
+    <motion.button
+      type="button"
+      whileTap={inactive ? undefined : { scale: 0.96 }}
+      className={cls('btn btn-primary btn-lg btn-fill', className)}
+      disabled={inactive}
+      onPointerEnter={(event) => {
+        anchorFill(event);
+        enteredAt.current = performance.now();
+        onPointerEnter?.(event);
+      }}
+      onPointerLeave={(event) => {
+        // 填色还没铺满就离开时，圆心留在原处收回，中途换圆心会跳一下
+        if (performance.now() - enteredAt.current >= FILL_MS) anchorFill(event);
+        onPointerLeave?.(event);
+      }}
+      {...rest}
+    >
+      <span className="btn-inner">
+        {loading ? <Spinner size={17} /> : icon}
+        <span>{children}</span>
+      </span>
+    </motion.button>
   );
 }
 

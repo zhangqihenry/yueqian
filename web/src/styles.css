@@ -317,35 +317,33 @@ i {
   background: var(--seal-deep);
 }
 
-/* 磁吸按钮：外圈留出感应范围，悬停时印泥红自下而上漫开 */
-.magnet {
-  display: inline-flex;
-  padding: 16px;
-  margin: -16px;
-}
-
-.btn-magnetic {
+/* 主操作按钮：悬停时印泥红从光标进入的位置漫开。圆心和直径由脚本在光标进入时写入，
+   这里只对缩放做过渡，圆心的变化不参与过渡 */
+.btn-fill {
   overflow: hidden;
   min-width: 148px;
   box-shadow: 0 8px 22px rgba(27, 25, 21, 0.2);
-  will-change: transform;
 }
 
-.btn-magnetic::before {
+.btn-fill::before {
   content: '';
   position: absolute;
-  inset: -1px;
-  border-radius: inherit;
+  left: var(--fill-x, 50%);
+  top: var(--fill-y, 100%);
+  width: var(--fill-d, 420px);
+  height: var(--fill-d, 420px);
+  margin: calc(var(--fill-d, 420px) / -2) 0 0 calc(var(--fill-d, 420px) / -2);
+  border-radius: 50%;
   background: var(--seal);
-  transform: translateY(102%);
+  transform: scale(0);
   transition: transform 0.5s var(--ease);
 }
 
-.btn-magnetic:not(:disabled):hover::before {
-  transform: translateY(0);
+.btn-fill:not(:disabled):hover::before {
+  transform: scale(1);
 }
 
-.btn-magnetic:not(:disabled):hover {
+.btn-fill:not(:disabled):hover {
   background: var(--ink);
   box-shadow: 0 10px 28px rgba(181, 57, 43, 0.34);
 }
@@ -1898,14 +1896,6 @@ textarea.input {
 .login-card .brand {
   align-self: center;
   margin-bottom: 8px;
-}
-
-.login-card .magnet {
-  display: flex;
-}
-
-.login-card .btn-magnetic {
-  flex: 1;
 }
 
 .login-back {

@@ -5,7 +5,7 @@ import { api, downloadUrl, errorMessage, loadMeta, type Batch } from '../lib/api
 import { TYPE_META, cls, formatDate, formatDateTime, formatSize } from '../lib/format';
 import { loadConfirmed, type ConfirmedMark } from '../lib/storage';
 import { FileKindIcon, IconArrowLeft, IconDownload } from '../components/Icons';
-import { Brand, MagneticButton, NumberRoll, Skeleton, TypeChip } from '../components/ui';
+import { Brand, FillButton, NumberRoll, Skeleton, TypeChip } from '../components/ui';
 import { FileViewer } from '../components/FileViewer';
 import { Stamp } from '../components/Stamp';
 import { ConfirmSheet } from './ConfirmSheet';
@@ -179,7 +179,7 @@ export default function BatchPage() {
                 <Stamp text={meta.done} width={92} />
               </div>
             ) : (
-              <MagneticButton onClick={() => setSheetOpen(true)}>{meta.action}</MagneticButton>
+              <FillButton onClick={() => setSheetOpen(true)}>{meta.action}</FillButton>
             )}
           </div>
         </motion.footer>

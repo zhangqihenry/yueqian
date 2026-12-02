@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import { api, errorMessage, loadMeta } from '../../lib/api';
 import { IconEye, Spinner } from '../../components/Icons';
-import { Brand, Field, MagneticButton } from '../../components/ui';
+import { Brand, Field, FillButton } from '../../components/ui';
 import Dashboard from './Dashboard';
 
 interface Session {
@@ -65,9 +65,9 @@ function Login({ siteName, onDone }: { siteName: string; onDone: (session: Sessi
             </button>
           </div>
         </Field>
-        <MagneticButton type="submit" loading={loading}>
+        <FillButton type="submit" loading={loading}>
           登录
-        </MagneticButton>
+        </FillButton>
         <Link to="/" viewTransition className="login-back">
           返回员工端
         </Link>

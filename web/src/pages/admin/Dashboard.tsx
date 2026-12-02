@@ -21,7 +21,7 @@ import {
   IconTrash,
   IconType,
 } from '../../components/Icons';
-import { Brand, Collapse, IconButton, MagneticButton, NumberRoll, Segmented, Skeleton, TypeChip } from '../../components/ui';
+import { Brand, Collapse, IconButton, FillButton, NumberRoll, Segmented, Skeleton, TypeChip } from '../../components/ui';
 import { Menu } from '../../components/Menu';
 import { ConfirmDialog } from '../../components/Overlay';
 import { toast } from '../../components/Toast';
@@ -165,9 +165,9 @@ export default function Dashboard({ siteName, initialPassword, onLogout }: { sit
             </div>
           ))}
           <div className="stats-action">
-            <MagneticButton icon={<IconPlus size={18} />} onClick={() => setEditor({ open: true })}>
+            <FillButton icon={<IconPlus size={18} />} onClick={() => setEditor({ open: true })}>
               新建批次
-            </MagneticButton>
+            </FillButton>
           </div>
         </section>
 

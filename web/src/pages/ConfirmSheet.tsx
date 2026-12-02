@@ -7,7 +7,7 @@ import { Modal } from '../components/Overlay';
 import { Select } from '../components/Menu';
 import { SignatureInput } from '../components/SignatureInput';
 import { Stamp } from '../components/Stamp';
-import { Button, Field, MagneticButton } from '../components/ui';
+import { Button, Field, FillButton } from '../components/ui';
 import { toast } from '../components/Toast';
 
 interface Result {
@@ -137,9 +137,9 @@ function SheetBody({ batch, onClose, onDone }: { batch: Batch; onClose: () => vo
             />
           </Field>
           <div className="sheet-submit">
-            <MagneticButton type="submit" loading={submitting}>
+            <FillButton type="submit" loading={submitting}>
               {meta.action}
-            </MagneticButton>
+            </FillButton>
           </div>
         </motion.form>
       )}
